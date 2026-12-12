@@ -1,4 +1,4 @@
-# D-JEPA experiments
+# D-JEPA
 
 Reference implementation and experiment code for:
 
@@ -8,11 +8,11 @@ Reference implementation and experiment code for:
 
 The repository contains the three experiment drivers used in the paper:
 
-| Driver | Purpose | Entry point |
-| --- | --- | --- |
-| `djepa.experiments.synthetic` | Synthetic shared/private-factor benchmark, nine-arm ablation matrix, Probe-PID / Flow-PID audits, fiber-swap intervention, capacity sweep, figures | `python main.py synthetic` |
-| `djepa.experiments.clevr` | Streaming CLEVR (HTTP-range zip, no 19 GB download), frozen DINOv2 + BERT feature cache, three variants, linear + MLP probes by question type | `python main.py clevr` |
-| `djepa.experiments.multimodal` | MM-IMDb multi-label classification and Flickr30K retrieval, stage-2 gated VIB task projector | `python main.py multimodal --dataset mm_imdb` |
+| Driver                         | Purpose                                                                                                                                            | Entry point                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `djepa.experiments.synthetic`  | Synthetic shared/private-factor benchmark, nine-arm ablation matrix, Probe-PID / Flow-PID audits, fiber-swap intervention, capacity sweep, figures | `python main.py synthetic`                    |
+| `djepa.experiments.clevr`      | Streaming CLEVR (HTTP-range zip, no 19 GB download), frozen DINOv2 + BERT feature cache, three variants, linear + MLP probes by question type      | `python main.py clevr`                        |
+| `djepa.experiments.multimodal` | MM-IMDb multi-label classification and Flickr30K retrieval, stage-2 gated VIB task projector                                                       | `python main.py multimodal --dataset mm_imdb` |
 
 The package is split by responsibility rather than by script: models,
 losses, datasets, training loops, evaluation, reporting, and experiment
