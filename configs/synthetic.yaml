@@ -1,0 +1,84 @@
+# Synthetic shared/private-factor benchmark.
+# This file is the single source of truth for the experiment defaults.
+
+# --- output / device ---------------------------------------------------------
+out_dir: results_day1
+device: auto            # auto | cuda | cpu
+force: false            # re-run even when per-run JSON caches exist
+smoke: false            # set true for a tiny 1-seed end-to-end check
+
+# --- protocol ----------------------------------------------------------------
+seeds: [42, 43, 44]
+arms:
+  - raw
+  - alignment_only
+  - monolithic
+  - djepa
+  - no_indep
+  - no_rec
+  - joint_sigreg
+  - mse_align
+  - cross_mod_indep
+
+# --- synthetic data ----------------------------------------------------------
+n_train: 6000
+n_val: 2000
+n_tokens: 4
+token_dim: 16
+factor_dim: 4
+mix_hidden: 24
+obs_noise: 0.05
+
+# --- encoders ----------------------------------------------------------------
+d_model: 128
+nhead: 4
+depth: 2
+d_c: 32
+d_u: 32              # monolithic uses d_c + d_u = 64
+
+# --- pretraining -------------------------------------------------------------
+epochs: 45
+batch_size: 256
+lr: 0.0012
+weight_decay: 0.05
+ema_decay: 0.96
+w_align: 1.0
+w_rec: 1.0
+w_sig_c: 2.0
+w_sig_u: 0.5
+w_ind: 0.02
+align_mode: infonce  # infonce | cosine
+
+# --- cross-attention fusion probe -------------------------------------------
+probe_epochs: 40
+probe_batch: 256
+probe_lr: 0.001
+d_fuse: 96
+probe_nhead: 4
+probe_depth: 1
+
+# --- capacity sweep ----------------------------------------------------------
+sweep:
+  - [56, 8]
+  - [48, 16]
+  - [32, 32]
+  - [16, 48]
+  - [8, 56]
+
+# --- Flow-PID ----------------------------------------------------------------
+flow_epochs: 150
+flow_batch: 512
+flow_lr: 0.001
+flow_hidden: 64
+flow_layers: 4
+
+# --- misc --------------------------------------------------------------------
+bootstrap: 10000
+tsne_perplexity: 30
+tsne_n: 1500
+
+# --- toggles -----------------------------------------------------------------
+run_sweep: true
+run_flow: true
+run_tsne: true
+run_figures: true

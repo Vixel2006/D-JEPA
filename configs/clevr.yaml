@@ -1,0 +1,55 @@
+# CLEVR: streaming zip, frozen DINOv2 + BERT cache, adapters, and probes.
+
+dataset: clevr
+variants: [alignment_only, monolithic, djepa]
+seeds: [42, 43, 44]
+
+# --- CLEVR streaming source (no 19 GB zip saved to disk) ---------------------
+clevr_url: "https://dl.fbaipublicfiles.com/clevr/CLEVR_v1.0.zip"
+clevr_zip: ""             # optional local zip; empty means stream the URL
+train_images: 12000       # 12k images x 3 questions = 36k asymmetric pairs
+questions_per_image: 3
+eval_questions: 10000
+sample_seed: 7
+stream_workers: 6
+
+# --- frozen backbones --------------------------------------------------------
+dinov2_name: facebook/dinov2-small
+bert_name: bert-base-uncased
+vis_img_size: 224
+vis_grid: 8               # 8x8 = 64 vision tokens
+txt_max_tokens: 64
+txt_len: 32
+vis_dim: 384
+txt_dim: 768
+
+# --- model / optim -----------------------------------------------------------
+d_model: 256
+proj_dim: 128
+lr: 0.0005
+weight_decay: 0.0001
+ema_decay: 0.96
+w_align: 1.0
+w_jepa: 2.0
+w_ind: 1.0
+w_var: 2.0
+w_cov: 2.0
+w_sigreg: 0.5
+
+# --- training / probes -------------------------------------------------------
+epochs: 15
+batch_size: 128
+extract_batch_size: 64
+num_workers: 2
+probe_epochs: 40
+probe_lr: 0.001
+probe_wd: 0.0001
+probe_batch: 1024
+
+# --- io ----------------------------------------------------------------------
+cache_dir: null           # null -> /kaggle/tmp/feat_cache if present, else runs/feat_cache
+output_dir: runs/clevr_djepa_out
+wandb_project: pidjepa
+wandb_mode: disabled      # online | offline | disabled
+resume: true
+selftest: false

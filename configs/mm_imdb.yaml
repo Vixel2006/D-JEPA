@@ -1,0 +1,32 @@
+# MM-IMDb multi-label classification.
+
+dataset: mm_imdb
+variants: [alignment_only, monolithic, djepa]
+seeds: [42, 43, 44]
+epochs: 40
+eval_epochs: 30
+batch_size: 128
+extract_batch_size: 64
+
+dinov2_name: facebook/dinov2-small
+bert_name: bert-base-uncased
+d_model: 256
+proj_dim: 128
+task_dim: 128
+
+lr: 0.0005
+weight_decay: 0.0001
+ema_decay: 0.96
+w_align: 1.0
+w_jepa: 2.0
+w_ind: 1.0
+w_var: 2.0
+w_cov: 2.0
+w_sigreg: 0.5
+beta_task_kl: 0.001
+
+cache_dir: runs/feat_cache
+output_dir: runs/pretrained_djepa_out
+wandb_project: pidjepa
+wandb_mode: disabled      # online | offline | disabled
+resume: false

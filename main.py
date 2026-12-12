@@ -1,74 +1,157 @@
+#!/usr/bin/env python
+"""Entry point for D-JEPA training and experiments.
+
+Examples
+--------
+    python main.py synthetic
+    python main.py synthetic --config configs/synthetic.yaml --smoke
+    python main.py clevr --config configs/clevr.yaml
+    python main.py multimodal --config configs/mm_imdb.yaml
+
+Every value in the selected YAML file can be overridden on the command line
+with ``--set KEY=VALUE``.
+"""
+
+from __future__ import annotations
+
 import argparse
+import sys
 from pathlib import Path
 
-from omegaconf import OmegaConf
+import yaml
+
+from pidjepa.config import load_config
 
 
-def parse_args():
-    parser = argparse.ArgumentParser(
-        description="Run a PID-JEPA pretraining experiment."
-    )
+def parse_sets(items: list[str] | None) -> dict:
+    out = {}
+    for item in items or []:
+        key, sep, raw = item.partition("=")
+        if not sep or not key.strip():
+            raise ValueError(f"--set expects KEY=VALUE, got {item!r}")
+        out[key.strip()] = yaml.safe_load(raw)
+    return out
+
+
+def add_common(parser: argparse.ArgumentParser, *, with_device: bool = True):
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("configs/train.yaml"),
-        help="Path to the YAML experiment config (default: configs/train.yaml).",
+        help="YAML config file (default: configs/<experiment>.yaml).",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        help="Override the output directory.",
     )
     parser.add_argument(
         "--seeds",
         type=int,
         nargs="+",
-        help="Seeds to run. Overrides the seeds list in the config.",
+        help="Override the seed list.",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--variants",
+        nargs="+",
+        help="Override the variant list (arms for the synthetic benchmark).",
+    )
+    parser.add_argument(
+        "--set",
+        dest="sets",
+        action="append",
+        metavar="KEY=VALUE",
+        help="Override any YAML key; may be repeated.",
+    )
+    if with_device:
+        parser.add_argument(
+            "--device",
+            choices=["auto", "cuda", "cpu"],
+            help="Torch device (synthetic only).",
+        )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="main.py",
+        description=(
+            "D-JEPA training and experiments: synthetic benchmark, CLEVR, "
+            "MM-IMDb / Flickr30K."
+        ),
+    )
+    sub = parser.add_subparsers(dest="experiment", required=True)
+
+    p_syn = sub.add_parser(
+        "synthetic", help="Synthetic shared/private-factor benchmark + ablations."
+    )
+    add_common(p_syn)
+    p_syn.add_argument(
+        "--smoke",
+        action="store_true",
+        help="Run a small one-seed end-to-end check.",
+    )
+
+    p_clevr = sub.add_parser(
+        "clevr", help="CLEVR: stream the zip, cache features, train + probe."
+    )
+    add_common(p_clevr, with_device=False)
+    p_clevr.add_argument(
+        "--selftest",
+        action="store_true",
+        help="Use the tiny synthetic CLEVR cache instead of downloading data.",
+    )
+
+    p_mm = sub.add_parser(
+        "multimodal", help="MM-IMDb classification or Flickr30K retrieval."
+    )
+    add_common(p_mm, with_device=False)
+    p_mm.add_argument(
+        "--dataset",
+        choices=["mm_imdb", "flickr30k"],
+        help="Dataset to train/evaluate (selects configs/<dataset>.yaml).",
+    )
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    overrides = parse_sets(args.sets)
+
+    if args.out_dir is not None:
+        key = "out_dir" if args.experiment == "synthetic" else "output_dir"
+        overrides[key] = str(args.out_dir)
+    if args.seeds is not None:
+        overrides["seeds"] = args.seeds
+    if args.variants is not None:
+        key = "arms" if args.experiment == "synthetic" else "variants"
+        overrides[key] = args.variants
+
+    if args.experiment == "synthetic":
+        if args.device is not None:
+            overrides["device"] = args.device
+        if args.smoke:
+            overrides["smoke"] = True
+        cfg = load_config("synthetic", overrides, path=args.config)
+        from pidjepa.experiments.synthetic import run
+
+    elif args.experiment == "clevr":
+        if args.selftest:
+            overrides["selftest"] = True
+        cfg = load_config("clevr", overrides, path=args.config)
+        from pidjepa.experiments.clevr import run
+
+    elif args.experiment == "multimodal":
+        if args.dataset is not None:
+            overrides["dataset"] = args.dataset
+        cfg = load_config("multimodal", overrides, path=args.config)
+        from pidjepa.experiments.multimodal import run
+
+    else:  # pragma: no cover - argparse enforces the choices
+        raise AssertionError(f"unhandled experiment {args.experiment!r}")
+
+    run(cfg)
+    return 0
 
 
 if __name__ == "__main__":
-    args = parse_args()
-    if not args.config.is_file():
-        raise FileNotFoundError(f"Config file not found: {args.config}")
-
-    config = OmegaConf.load(args.config)
-    objective = config.get("objective", "decomposition")
-    run_mode = config.get("run_mode", "train")
-    if objective == "factorcl":
-        from src.factorcl.train import train
-    elif objective in {"decomposition", "djepa"}:
-        from src.djepa.train import train
-    else:
-        raise ValueError("objective must be 'decomposition', 'djepa', or 'factorcl'.")
-
-    seeds = args.seeds or config.get("seeds", [config.get("seed", 0)])
-    experiment_name = config.get("experiment_name", args.config.stem)
-    output_root = Path(config.get("output_dir", "runs")) / experiment_name
-
-    for seed in seeds:
-        run_config = OmegaConf.create(OmegaConf.to_container(config, resolve=True))
-        run_config.seed = seed
-        seed_output = output_root / f"seed_{seed}"
-        run_name = f"{experiment_name}-seed-{seed}-{run_mode}"
-        if run_mode == "train":
-            train(run_config, output_dir=seed_output, run_name=run_name)
-        elif run_mode == "eval":
-            if objective not in {"decomposition", "djepa"}:
-                raise ValueError("run_mode 'eval' is currently supported for D-JEPA.")
-            from src.djepa.eval import evaluate_checkpoint
-
-            checkpoint_path = Path(
-                run_config.get("evaluation", {}).get(
-                    "checkpoint", seed_output / "checkpoint.pt"
-                )
-            )
-            if not checkpoint_path.is_file():
-                raise FileNotFoundError(
-                    f"D-JEPA checkpoint not found: {checkpoint_path}. "
-                    "Run with run_mode: train first."
-                )
-            evaluate_checkpoint(
-                run_config,
-                checkpoint_path=checkpoint_path,
-                output_dir=seed_output,
-                run_name=run_name,
-            )
-        else:
-            raise ValueError("run_mode must be 'train' or 'eval'.")
+    sys.exit(main())
