@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from pidjepa.config import load_config
+from djepa.config import load_config
 
 
 def parse_sets(items: list[str] | None) -> dict:
@@ -132,19 +132,19 @@ def main(argv: list[str] | None = None) -> int:
         if args.smoke:
             overrides["smoke"] = True
         cfg = load_config("synthetic", overrides, path=args.config)
-        from pidjepa.experiments.synthetic import run
+        from djepa.experiments.synthetic import run
 
     elif args.experiment == "clevr":
         if args.selftest:
             overrides["selftest"] = True
         cfg = load_config("clevr", overrides, path=args.config)
-        from pidjepa.experiments.clevr import run
+        from djepa.experiments.clevr import run
 
     elif args.experiment == "multimodal":
         if args.dataset is not None:
             overrides["dataset"] = args.dataset
         cfg = load_config("multimodal", overrides, path=args.config)
-        from pidjepa.experiments.multimodal import run
+        from djepa.experiments.multimodal import run
 
     else:  # pragma: no cover - argparse enforces the choices
         raise AssertionError(f"unhandled experiment {args.experiment!r}")

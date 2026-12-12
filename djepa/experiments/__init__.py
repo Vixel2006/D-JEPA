@@ -1,9 +1,9 @@
 """Experiment drivers.
 
-Use the package attributes lazily so importing :mod:`pidjepa` does not pull in
+Use the package attributes lazily so importing :mod:`djepa` does not pull in
 the Hugging Face stack::
 
-    from pidjepa.experiments import synthetic
+    from djepa.experiments import synthetic
     synthetic.run()
 """
 

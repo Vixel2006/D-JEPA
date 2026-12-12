@@ -1,13 +1,18 @@
 # D-JEPA experiments
 
-This repository contains the three experiment drivers used for the
-D-JEPA / PID-JEPA study:
+Reference implementation and experiment code for:
+
+> Y. Shihata. **Asymmetric Multimodal Learning: The Alignment Redundancy Bound
+> and Decomposed JEPAs.** arXiv e-prints (arXiv:2611.16639), CUL, 2026.
+> <https://arxiv.org/abs/2611.16639>
+
+The repository contains the three experiment drivers used in the paper:
 
 | Driver | Purpose | Entry point |
 | --- | --- | --- |
-| `pidjepa.experiments.synthetic` | Synthetic shared/private-factor benchmark, nine-arm ablation matrix, Probe-PID / Flow-PID audits, fiber-swap intervention, capacity sweep, figures | `python main.py synthetic` |
-| `pidjepa.experiments.clevr` | Streaming CLEVR (HTTP-range zip, no 19 GB download), frozen DINOv2 + BERT feature cache, three variants, linear + MLP probes by question type | `python main.py clevr` |
-| `pidjepa.experiments.multimodal` | MM-IMDb multi-label classification and Flickr30K retrieval, stage-2 gated VIB task projector | `python main.py multimodal --dataset mm_imdb` |
+| `djepa.experiments.synthetic` | Synthetic shared/private-factor benchmark, nine-arm ablation matrix, Probe-PID / Flow-PID audits, fiber-swap intervention, capacity sweep, figures | `python main.py synthetic` |
+| `djepa.experiments.clevr` | Streaming CLEVR (HTTP-range zip, no 19 GB download), frozen DINOv2 + BERT feature cache, three variants, linear + MLP probes by question type | `python main.py clevr` |
+| `djepa.experiments.multimodal` | MM-IMDb multi-label classification and Flickr30K retrieval, stage-2 gated VIB task projector | `python main.py multimodal --dataset mm_imdb` |
 
 The package is split by responsibility rather than by script: models,
 losses, datasets, training loops, evaluation, reporting, and experiment
@@ -23,7 +28,7 @@ configs/
   clevr.yaml                 # full CLEVR config
   mm_imdb.yaml               # full MM-IMDb config
   flickr30k.yaml             # full Flickr30K config
-pidjepa/
+djepa/
   config.py                  # YAML loading + override merging
   spec.py                    # fixed task/arm metadata and paper palette
   data/                      # synthetic generator, CLEVR stream/cache, HF cache
@@ -117,29 +122,45 @@ Command-line values are merged on top in this order:
 Python calls use the same YAML defaults:
 
 ```python
-from pidjepa import synthetic
+from djepa import synthetic
 synthetic.run({"seeds": [0], "epochs": 10, "run_flow": False})
 ```
 
 Individual components can be imported directly:
 
 ```python
-from pidjepa.models import AdapterEncoder, TaskProjector
-from pidjepa.losses import SIGReg, cosine_infonce_loss, independence_loss
-from pidjepa.data.synthetic import generate_synthetic
-from pidjepa.training.synthetic import pretrain_arm
-from pidjepa.evaluation.synthetic import run_single
+from djepa.models import AdapterEncoder, TaskProjector
+from djepa.losses import SIGReg, cosine_infonce_loss, independence_loss
+from djepa.data.synthetic import generate_synthetic
+from djepa.training.synthetic import pretrain_arm
+from djepa.evaluation.synthetic import run_single
 ```
 
 ## Smoke checks
 
 ```bash
-python main.py synthetic --smoke --device cpu --out-dir /tmp/pidjepa_syn
-python main.py clevr --selftest --out-dir /tmp/pidjepa_clevr
-python -m compileall -q pidjepa main.py
+python main.py synthetic --smoke --device cpu --out-dir /tmp/djepa_syn
+python main.py clevr --selftest --out-dir /tmp/djepa_clevr
+python -m compileall -q djepa main.py
 ```
 
 The first two run end-to-end without network access (CLEVR uses a synthetic
 cache). The multimodal path requires the Hugging Face datasets for a real run;
 its model and evaluation functions can also be called directly with random
 tensors (`pretrain_variant`, `encode_split`, `eval_mmimdb`, `eval_flickr30k`).
+
+## Citation
+
+If you use this code, please cite the paper:
+
+```bibtex
+@article{shihata2026asymmetric,
+  author        = {Shihata, Y.},
+  title         = {Asymmetric Multimodal Learning: The Alignment Redundancy Bound and Decomposed {JEPAs}},
+  journal       = {arXiv e-prints},
+  year          = {2026},
+  eprint        = {2611.16639},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2611.16639}
+}
+```

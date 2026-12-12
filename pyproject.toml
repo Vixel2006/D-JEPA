@@ -3,7 +3,7 @@ requires = ["setuptools>=67"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pidjepa"
+name = "djepa"
 version = "0.1.0"
 description = "D-JEPA experiments: synthetic benchmark, CLEVR, MM-IMDb / Flickr30K."
 readme = "README.md"
@@ -24,4 +24,4 @@ dependencies = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["pidjepa*"]
+include = ["djepa*"]

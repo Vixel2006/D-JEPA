@@ -49,7 +49,7 @@ probe_batch: 1024
 # --- io ----------------------------------------------------------------------
 cache_dir: null           # null -> /kaggle/tmp/feat_cache if present, else runs/feat_cache
 output_dir: runs/clevr_djepa_out
-wandb_project: pidjepa
+wandb_project: djepa
 wandb_mode: disabled      # online | offline | disabled
 resume: true
 selftest: false

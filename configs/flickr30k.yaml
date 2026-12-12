@@ -27,6 +27,6 @@ beta_task_kl: 0.001
 
 cache_dir: runs/feat_cache
 output_dir: runs/pretrained_djepa_out
-wandb_project: pidjepa
+wandb_project: djepa
 wandb_mode: disabled      # online | offline | disabled
 resume: false
